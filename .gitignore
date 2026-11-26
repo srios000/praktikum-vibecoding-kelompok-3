@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Secrets
+.env
+.streamlit/secrets.toml
+
+# Local caches and model downloads
+.cache/
+models/cache/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
+
+# Assignment brief (not part of the app)
+Spesifikasi Tugas Praktikum Prompt Engineering.pdf
