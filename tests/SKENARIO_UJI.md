@@ -54,7 +54,7 @@ Tes yang ditandai `slow` butuh model embedding. Model diunduh sekali saat pertam
 ### Catatan reviewer untuk tim
 
 1. `tests/test_health.py` lama mengecek `{"status": "ok"}` persis, padahal SPEC 5.4 menambah `llm`. Sudah diubah agar hanya mengecek `status`, supaya tidak gagal saat `/api/health` diperbarui.
-2. Dua keputusan dari fixture Prompt No 5 belum ada di SPEC dan dipakai tes: pesan **"Missing text"** dan **nomor baris CSV mulai dari 1** (header tidak dihitung). Perlu dikonfirmasi product owner.
+2. Pesan "Missing text" dan nomor baris CSV mulai dari 1 (header tidak dihitung) sudah tercantum di SPEC F1 dan F7. Catatan "perlu dikonfirmasi" di failure_manifest.json sudah tidak berlaku.
 3. Ambang purity 80% dan pasangan ID/EN 80% adalah usulan reviewer. Saat diuji coba dengan TF-IDF biasa, tes purity **gagal** (artikel bahasa Inggris dan Indonesia tercampur). Ini bukti pentingnya embedding multilingual dan bahan perbandingan untuk laporan.
 
 ## 3. Uji manual (sebelum demo)
