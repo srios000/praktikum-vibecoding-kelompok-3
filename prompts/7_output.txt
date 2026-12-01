@@ -1,0 +1,46 @@
+"""Struktur data untuk aplikasi peringkas dan pengelompok berita."""
+
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import List, Optional, Tuple
+
+
+@dataclass
+class Article:
+    """Satu artikel berita."""
+    title: str
+    content: str
+    url: Optional[str] = None
+    source: Optional[str] = None
+    published_at: Optional[datetime] = None
+    language: str = "id"
+
+
+@dataclass
+class ArticleSummary:
+    """Ringkasan dari satu artikel."""
+    article: Article
+    summary_text: str
+    method: str = "extractive"  # "extractive" atau "abstractive"
+
+
+@dataclass
+class Cluster:
+    """Sekelompok artikel yang topiknya mirip."""
+    cluster_id: int
+    label: str
+    articles: List[Article] = field(default_factory=list)
+    summaries: List[ArticleSummary] = field(default_factory=list)
+    combined_summary: Optional[str] = None
+
+    @property
+    def size(self) -> int:
+        return len(self.articles)
+
+
+@dataclass
+class ClusteringResult:
+    """Hasil pengelompokan seluruh artikel."""
+    clusters: List[Cluster] = field(default_factory=list)
+    coordinates: List[Tuple[float, float]] = field(default_factory=list)  # proyeksi 2D
+    failed_inputs: List[str] = field(default_factory=list)
