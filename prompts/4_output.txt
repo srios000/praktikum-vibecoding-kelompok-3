@@ -1,0 +1,33 @@
+### urls_bermasalah.txt
+https://www.contoh-berita.com/artikel-yang-tidak-ada	# Halaman tidak ditemukan (404)
+https://httpstat.us/500	# Server error (500)
+https://situs-tidak-ada-12345.com/berita	# Domain tidak ada (kegagalan DNS)
+htp://salah-format	# Format URL tidak valid
+https://example.com/	# Halaman valid tetapi bukan artikel
+https://www.nytimes.com/2024/01/01/world/contoh-artikel.html	# Artikel berbayar (paywall)
+	# URL kosong
+
+### csv_hanya_header.csv
+title,text
+
+### csv_judul_kosong.csv
+title,text
+,Pemerintah kota mengumumkan program baru untuk memperbaiki transportasi umum di wilayah perkotaan yang padat penduduk.
+Berita C,Pemerintah kota mengumumkan program baru untuk memperbaiki transportasi umum di wilayah perkotaan yang padat penduduk.
+
+### csv_kosong.csv
+
+### csv_tanpa_kolom_text.csv
+title,url
+Berita A,https://contoh.com/a
+Berita B,https://contoh.com/b
+
+### csv_teks_kosong.csv
+title,text
+Berita A,Pemerintah kota mengumumkan program baru untuk memperbaiki transportasi umum di wilayah perkotaan yang padat penduduk.
+Berita B,
+Berita C,   
+
+### csv_titik_koma.csv
+title;text
+Berita A;Pemerintah kota mengumumkan program baru untuk memperbaiki transportasi umum di wilayah perkotaan yang padat penduduk.

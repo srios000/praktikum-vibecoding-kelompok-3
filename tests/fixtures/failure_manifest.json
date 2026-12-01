@@ -1,0 +1,149 @@
+{
+  "note": "Fixture jalur kegagalan untuk SPEC F7 dan bagian 7. Semua URL berdomain .test dan respons ditiru (mock), tidak ada akses jaringan. 'Missing text' adalah usulan yang belum ada di SPEC dan perlu dikonfirmasi product owner. Nomor baris CSV dihitung dari baris data pertama = 1 (header tidak dihitung), perlu dikonfirmasi.",
+  "url_batch": [
+    {
+      "id": "url-valid-1",
+      "kind": "url",
+      "input_ref": "https://berita-a.test/ekonomi/suku-bunga-naik",
+      "mock": {
+        "status": 200,
+        "html_file": "html/artikel_valid_1.html"
+      },
+      "expected": {
+        "outcome": "ok",
+        "reason": null
+      }
+    },
+    {
+      "id": "url-valid-2",
+      "kind": "url",
+      "input_ref": "https://berita-b.test/olahraga/final-piala",
+      "mock": {
+        "status": 200,
+        "html_file": "html/artikel_valid_2.html"
+      },
+      "expected": {
+        "outcome": "ok",
+        "reason": null
+      }
+    },
+    {
+      "id": "url-paywall",
+      "kind": "url",
+      "input_ref": "https://berita-c.test/premium/analisis",
+      "mock": {
+        "status": 403,
+        "html_file": "html/paywall_403.html"
+      },
+      "expected": {
+        "outcome": "failure",
+        "reason": "Page returned 403 (site blocks scraping)"
+      }
+    },
+    {
+      "id": "url-404",
+      "kind": "url",
+      "input_ref": "https://berita-d.test/artikel/hilang",
+      "mock": {
+        "status": 404,
+        "html_file": null
+      },
+      "expected": {
+        "outcome": "failure",
+        "reason": "Page returned 404"
+      }
+    },
+    {
+      "id": "url-bukan-artikel",
+      "kind": "url",
+      "input_ref": "https://berita-e.test/beranda",
+      "mock": {
+        "status": 200,
+        "html_file": "html/bukan_artikel.html"
+      },
+      "expected": {
+        "outcome": "failure",
+        "reason": "No article text found"
+      }
+    },
+    {
+      "id": "url-timeout",
+      "kind": "url",
+      "input_ref": "https://berita-f.test/lambat",
+      "mock": {
+        "status": null,
+        "html_file": null,
+        "timeout": true
+      },
+      "expected": {
+        "outcome": "failure",
+        "reason": "Request timed out"
+      }
+    }
+  ],
+  "csv": [
+    {
+      "id": "csv-kolom-hilang",
+      "kind": "csv",
+      "file": "csv_kolom_text_hilang.csv",
+      "rows": [
+        {
+          "input_ref": "CSV row 1",
+          "expected": {
+            "outcome": "failure",
+            "reason": "Missing text"
+          }
+        },
+        {
+          "input_ref": "CSV row 2",
+          "expected": {
+            "outcome": "failure",
+            "reason": "Missing text"
+          }
+        }
+      ]
+    },
+    {
+      "id": "csv-baris-text-kosong",
+      "kind": "csv",
+      "file": "csv_baris_text_kosong.csv",
+      "rows": [
+        {
+          "input_ref": "CSV row 1",
+          "expected": {
+            "outcome": "ok",
+            "reason": null
+          }
+        },
+        {
+          "input_ref": "CSV row 2",
+          "expected": {
+            "outcome": "failure",
+            "reason": "Missing text"
+          }
+        },
+        {
+          "input_ref": "CSV row 3",
+          "expected": {
+            "outcome": "failure",
+            "reason": "Text too short to summarize"
+          }
+        },
+        {
+          "input_ref": "CSV row 4",
+          "expected": {
+            "outcome": "failure",
+            "reason": "Missing title"
+          }
+        },
+        {
+          "input_ref": "CSV row 5",
+          "expected": {
+            "outcome": "ok",
+            "reason": null
+          }
+        }
+      ]
+    }
+  ]
+}
