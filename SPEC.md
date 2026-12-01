@@ -40,7 +40,7 @@ The user can combine all three methods in one batch.
 
 - **URLs:** a text area, one URL per line. Each URL is downloaded with a 10 second timeout and its article body is extracted (trafilatura). Duplicate URLs are processed once.
 - **Pasted text:** a text area for one or more articles. Articles are separated by a line containing only `---`. The first line of each article is its title.
-- **CSV:** an uploaded file with the columns in section 5.3. UTF-8, comma-separated. Rows missing `title` or `text` become failures.
+- **CSV:** an uploaded file with the columns in section 5.3. UTF-8, comma-separated. Rows missing `title` or `text` become failures. Rows are numbered from the first data row as row 1; the header row is not counted.
 
 Text shorter than 40 words after extraction is a failure ("Text too short to summarize"). The batch limit is 100 articles; anything above is rejected before processing with a clear message.
 
@@ -73,7 +73,7 @@ All successful articles projected to 2D with PCA, one point each, colored by clu
 
 ### F7. Failures
 
-A separate section lists every input that failed, with the URL, CSV row number, or pasted-article number and a readable reason: "Request timed out", "Page returned 403 (site blocks scraping)", "Page returned 404", "No article text found", "Text too short to summarize", "Missing title". A failure never stops the rest of the batch.
+A separate section lists every input that failed, with the URL, CSV row number, or pasted-article number and a readable reason: "Request timed out", "Page returned 403 (site blocks scraping)", "Page returned 404", "No article text found", "Text too short to summarize", "Missing title", "Missing text". A failure never stops the rest of the batch.
 
 ## 3. User flow
 
