@@ -1,0 +1,21 @@
+import re
+from collections import Counter
+
+
+def summarize(text, num_sentences=3):
+    """Ringkas teks berita menjadi beberapa kalimat dengan metode ekstraktif sederhana."""
+    sentences = re.split(r"(?<=[.!?]) +", text.strip())
+    if len(sentences) <= num_sentences:
+        return text
+
+    words = re.findall(r"\w+", text.lower())
+    freq = Counter(words)
+
+    scores = {}
+    for sentence in sentences:
+        tokens = re.findall(r"\w+", sentence.lower())
+        scores[sentence] = sum(freq[t] for t in tokens) / max(len(tokens), 1)
+
+    top = sorted(sentences, key=lambda s: scores[s], reverse=True)[:num_sentences]
+    top = sorted(top, key=sentences.index)
+    return " ".join(top)
