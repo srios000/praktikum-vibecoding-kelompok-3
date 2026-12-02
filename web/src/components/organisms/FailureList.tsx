@@ -16,7 +16,9 @@ export default function FailureList() {
         {result.failures.length === 1 ? "input" : "inputs"}
       </h2>
       <p className="mt-1 text-sm text-graphite">
-        These were skipped. Everything else in the batch was still summarized.
+        {result.articles.length > 0
+          ? "These were skipped. Everything else in the batch was still summarized."
+          : "Fix these inputs and run again."}
       </p>
       <ul className="mt-2 divide-y divide-rule">
         {result.failures.map((failure, i) => (
