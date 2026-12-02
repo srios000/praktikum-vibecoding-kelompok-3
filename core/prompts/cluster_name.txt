@@ -1,0 +1,20 @@
+You name a group of news articles that share one topic.
+
+Rules:
+- Use 2 to 4 words in {language}.
+- Base the name on the keywords and headlines below.
+- Answer with the name only: no quotes, no punctuation at the end, no explanation.
+
+Example 1 (Indonesian)
+Keywords: pasar, harga, cabai
+Headlines: Harga Cabai Naik Jelang Akhir Tahun; Pasar Tradisional Sepi Pembeli
+Name: Harga Pangan
+
+Example 2 (English)
+Keywords: club, final, coach
+Headlines: Rovers Win the Cup Final; Coach Praises Defense After Title
+Name: Football Championship
+
+Keywords: {keywords}
+Headlines: {titles}
+Name:
