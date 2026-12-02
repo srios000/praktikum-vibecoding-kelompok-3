@@ -1,1 +1,49 @@
 @import "tailwindcss";
+@import "@fontsource-variable/literata";
+@import "@fontsource-variable/public-sans";
+
+/* static: keep every token in the CSS, because the cluster colors are only referenced at runtime. */
+@theme static {
+  --font-sans: "Public Sans Variable", system-ui, sans-serif;
+  --font-serif: "Literata Variable", Georgia, serif;
+
+  --color-paper: #f6f7f4;
+  --color-surface: #ffffff;
+  --color-ink: #1e2228;
+  --color-graphite: #5b636e;
+  --color-rule: #d9dde1;
+  --color-marker: #f5dc4a;
+  --color-marker-soft: #faeca0;
+  --color-signal: #b8322a;
+  --color-signal-soft: #fbe9e7;
+
+  /* One color per cluster id (id % 8). The list and the map both read these. */
+  --color-cluster-0: #3366cc;
+  --color-cluster-1: #d4652a;
+  --color-cluster-2: #2e9468;
+  --color-cluster-3: #8f4fc4;
+  --color-cluster-4: #b8921c;
+  --color-cluster-5: #c94476;
+  --color-cluster-6: #2f93ab;
+  --color-cluster-7: #76665a;
+}
+
+/* Summary sentences read like lines marked with a highlighter. */
+@utility marker {
+  background-image: linear-gradient(transparent 58%, var(--color-marker-soft) 58%);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
