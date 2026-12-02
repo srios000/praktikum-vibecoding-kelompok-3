@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "id.my.srios000.newsclusters",
+      "sha256_cert_fingerprints": [
+        "28:76:CB:31:AE:C7:FB:7A:62:25:B1:AC:C4:21:62:37:5E:92:68:18:F7:FC:37:52:F1:B3:B5:0F:FB:03:0A:D6"
+      ]
+    }
+  }
+]
