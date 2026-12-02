@@ -1,4 +1,7 @@
-from collections.abc import Callable
+import logging
+import threading
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Annotated, Any
@@ -14,7 +17,28 @@ from api.schemas import MAX_ARTICLES, Health, ProcessRequest, RunResult, RunSett
 from core.config import get_settings
 from core.ingest import parse_csv, parse_texts
 
-app = FastAPI(title="News Summarizer and Clusterer")
+logger = logging.getLogger("uvicorn.error")
+
+
+def warm_up() -> None:
+    """Load the embedding model once, so the first real request doesn't wait for it."""
+    try:
+        from core.cluster.embed import embed
+
+        embed(["warm up"])
+        logger.info("Embedding model loaded")
+    except Exception:  # the app still works; the first request loads the model instead
+        logger.exception("Embedding model warm-up failed")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    # A background thread, so the server answers (and serves the page) while the model loads.
+    threading.Thread(target=warm_up, name="warm-up", daemon=True).start()
+    yield
+
+
+app = FastAPI(title="News Summarizer and Clusterer", lifespan=lifespan)
 
 
 def get_pipeline() -> Callable[..., Any]:
