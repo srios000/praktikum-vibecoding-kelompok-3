@@ -1,9 +1,18 @@
+import type { ReactNode } from "react";
+
 import Badge from "../atoms/Badge";
 import ColorDot from "../atoms/ColorDot";
 
-type Props = { id: string; color: string; label: string; count: number; keywords: string[] };
+type Props = {
+  id: string;
+  color: string;
+  label: string;
+  count: number;
+  keywords: string[];
+  action?: ReactNode;
+};
 
-export default function ClusterHeader({ id, color, label, count, keywords }: Props) {
+export default function ClusterHeader({ id, color, label, count, keywords, action }: Props) {
   const showKeywords = keywords.length > 0 && label !== keywords.join(", ");
   return (
     <header className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
@@ -23,6 +32,7 @@ export default function ClusterHeader({ id, color, label, count, keywords }: Pro
           ))}
         </span>
       )}
+      {action && <span className="ml-auto self-center">{action}</span>}
     </header>
   );
 }
