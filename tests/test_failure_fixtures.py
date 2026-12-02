@@ -39,14 +39,25 @@ def test_url_batch_mixes_valid_and_failures():
 
 
 def test_every_url_failure_in_spec_is_covered():
-    reasons = {e["expected"]["reason"] for e in manifest()["url_batch"] if e["expected"]["outcome"] == "failure"}
-    assert {"Request timed out", "Page returned 403 (site blocks scraping)", "Page returned 404", "No article text found"} <= reasons
+    reasons = {
+        e["expected"]["reason"]
+        for e in manifest()["url_batch"]
+        if e["expected"]["outcome"] == "failure"
+    }
+    assert {
+        "Request timed out",
+        "Page returned 403 (site blocks scraping)",
+        "Page returned 404",
+        "No article text found",
+    } <= reasons
 
 
 def test_reasons_are_known_messages():
     allowed = SPEC_REASONS | PROPOSED_REASONS
     m = manifest()
-    entries = [e["expected"] for e in m["url_batch"]] + [r["expected"] for c in m["csv"] for r in c["rows"]]
+    entries = [e["expected"] for e in m["url_batch"]] + [
+        r["expected"] for c in m["csv"] for r in c["rows"]
+    ]
     for ex in entries:
         assert ex["outcome"] == "ok" or ex["reason"] in allowed, ex
 
@@ -66,7 +77,7 @@ def test_csv_rows_match_manifest_expectations():
         with (FIX / c["file"]).open(encoding="utf-8", newline="") as fh:
             rows = list(csv.DictReader(fh))
         assert len(rows) == len(c["rows"]), c["id"]
-        for row, exp in zip(rows, c["rows"]):
+        for row, exp in zip(rows, c["rows"], strict=True):
             if "text" not in row:
                 got = "Missing text"
             elif not (row.get("title") or "").strip():
