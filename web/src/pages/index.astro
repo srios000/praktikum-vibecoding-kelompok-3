@@ -1,16 +1,18 @@
 ---
+import AppLayout from "../components/templates/AppLayout.astro";
+import ClusterList from "../components/organisms/ClusterList";
+import ClusterMap from "../components/organisms/ClusterMap";
+import FailureList from "../components/organisms/FailureList";
+import InputPanel from "../components/organisms/InputPanel";
+import RunSummary from "../components/organisms/RunSummary";
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<AppLayout title="News Summarizer and Clusterer">
+  <InputPanel slot="input" client:load />
+  <Fragment slot="results">
+    <RunSummary client:load />
+    <ClusterMap client:load />
+    <ClusterList client:load />
+    <FailureList client:load />
+  </Fragment>
+</AppLayout>
