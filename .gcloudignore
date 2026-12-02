@@ -1,0 +1,12 @@
+# Upload only what the Dockerfile needs. Written out in full because web/.gitignore
+# ignores dist/, and the build needs the committed web/dist.
+/*
+!/Dockerfile
+!/.dockerignore
+!/requirements.txt
+!/api/
+!/core/
+!/web/
+/web/*
+!/web/dist/
+**/__pycache__/
