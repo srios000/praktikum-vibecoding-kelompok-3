@@ -17,7 +17,7 @@ Spesifikasi lengkap ada di [SPEC.md](SPEC.md), aturan kerja tim di [CONTRIBUTING
 | F5 | Tampilan hasil per klaster | Selesai |
 | F6 | Peta 2D artikel berwarna menurut klaster | Selesai |
 | F7 | Daftar input yang gagal beserta alasannya | Selesai |
-| F8 | Ringkasan dan nama klaster dari LLM lokal, dengan cadangan ke metode ekstraktif | Belum tersedia saat README ini ditulis. Aplikasi berjalan penuh tanpa LLM |
+| F8 | Ringkasan dan nama klaster dari LLM lokal, dengan cadangan ke metode ekstraktif | Selesai, diukur dengan Ollama `qwen3.5:4b`. Aplikasi tetap berjalan penuh tanpa LLM |
 
 ## Cara menjalankan
 
@@ -30,11 +30,14 @@ uvicorn api.main:app
 
 Lalu buka `http://127.0.0.1:8000`. FastAPI menyajikan halaman web dari `web/dist`, dan dokumentasi API ada di `http://127.0.0.1:8000/docs`.
 
+Versi daring dijalankan di Cloud Run oleh Rio pada https://ai5101-kelompok3.srios000.my.id, dengan langkah deploy di [docs/DEPLOY.md](docs/DEPLOY.md). Versi daring berjalan tanpa LLM (`/api/health` mengembalikan `llm: false`), jadi hanya metode ekstraktif yang tersedia di sana. Mode LLM hanya ada saat Ollama berjalan di komputer yang sama.
+
 Catatan penting:
 
 - Pemasangan membawa torch, jadi ukurannya besar dan butuh waktu.
 - Permintaan pertama memuat model embedding `paraphrase-multilingual-MiniLM-L12-v2`. Bila model belum ada di komputer, ada unduhan sekitar 470 MB dari Hugging Face, dan sesudahnya permintaan berjalan sekitar 1 detik untuk 45 artikel. Pemanasan model berjalan otomatis di latar belakang saat server start (siap sekitar 8 detik bila model sudah ada di cache), jadi tidak perlu permintaan pemanasan manual.
 - LLM tidak wajib. Bila `LLM_BASE_URL` kosong, ringkasan memakai metode ekstraktif dan label klaster memakai kata kunci. Salin `.env.example` menjadi `.env` bila ingin mengisinya. Jangan pernah memasukkan `.env` ke repo.
+- Untuk mengaktifkan LLM lokal lewat Ollama, jalankan `ollama pull qwen3.5:4b`, lalu isi `.env` dengan `LLM_BASE_URL=http://localhost:11434/v1` dan `LLM_MODEL=qwen3.5:4b`. Pilih metode LLM pada halaman web atau kirim `summary_method` bernilai `llm`. Tiap panggilan dibatasi 60 detik, dan artikel yang gagal atau melanggar aturan panjang kembali ke ringkasan ekstraktif dengan `fell_back=true`. Nama klaster dari LLM menggantikan label kata kunci, dan kata kuncinya tetap tersimpan.
 
 ### Untuk pengembangan
 
@@ -45,7 +48,7 @@ ruff check .
 cd web && npm install && npm run dev      # http://localhost:4321, /api diteruskan ke :8000
 ```
 
-Tes klaster dan pipeline ikut mengunduh model embedding pada pemakaian pertama. Seluruh suite berisi 134 tes dan semuanya lulus pada `main`.
+Tes klaster dan pipeline ikut mengunduh model embedding pada pemakaian pertama. Seluruh suite berisi 148 tes dan semuanya lulus pada `main`. Tes LLM memakai server HTTP tiruan, jadi tidak butuh Ollama.
 
 ## Cara memakai
 
@@ -71,10 +74,10 @@ Alur ada di `core/pipeline.py`: baca masukan, ringkas, kelompokkan, beri label, 
 | Tahap | Metode |
 |---|---|
 | Ingest | Unduh dan ekstraksi URL dengan BeautifulSoup, pemisahan teks tempel pada `---`, CSV dengan pelaporan nomor baris, deteksi bahasa Indonesia dan Inggris |
-| Ringkasan | Pemecah kalimat berbasis aturan yang benar pada singkatan dan desimal, skor kalimat dari frekuensi kata tanpa kata henti, pemilihan dengan anggaran 25% kata dan urutan asli |
+| Ringkasan | Pemecah kalimat berbasis aturan yang benar pada singkatan dan desimal, skor kalimat dari frekuensi kata tanpa kata henti, pemilihan dengan anggaran 25% kata dan urutan asli. Dengan metode LLM, `core/llm.py` meminta ringkasan berbahasa sama dengan artikel dan memeriksa jawabannya terhadap aturan panjang |
 | Representasi | Embedding multibahasa `paraphrase-multilingual-MiniLM-L12-v2` dari judul dan isi, setelah kata yang muncul di lebih dari 10% artikel (pada batch minimal 20) dibuang |
 | Klaster | Agglomerative clustering (cosine, average linkage), k otomatis dari 3 sampai min(8, n-1) dengan skor silhouette, atau k manual |
-| Label | Tiga kata kunci teratas dengan c-TF-IDF, tanpa kata henti, angka, dan kata kembar antar klaster |
+| Label | Tiga kata kunci teratas dengan c-TF-IDF, tanpa kata henti, angka, dan kata kembar antar klaster. Dengan LLM aktif, nama 2 sampai 4 kata dibuat dari kata kunci dan judul |
 | Peta 2D | PCA ke dua dimensi |
 
 Semua proses acak memakai seed tetap, jadi input yang sama menghasilkan klaster yang sama.
@@ -83,12 +86,13 @@ Semua proses acak memakai seed tetap, jadi input yang sama menghasilkan klaster 
 
 ```
 api/        FastAPI: rute dan skema permintaan dan respons
-core/       Python murni: models, ingest, summarize, cluster, pipeline, config
+core/       Python murni: models, ingest, summarize, cluster, llm, pipeline, config
 web/        Astro, React, Tailwind: halaman dan komponen (Atomic Design)
 tests/      Tes penerimaan dari Giani dan tes tambahan per modul
 data/       Data sintetis dan catatan sumbernya (data/README.md)
 prompts/    Prompt panjang dan keluaran baseline untuk perbandingan
-docs/       Panduan demo dan keterbatasan
+scripts/    Skrip ukur LLM (baseline dan prompt terstruktur)
+docs/       Panduan demo, keterbatasan, dan deploy Cloud Run
 ```
 
 ## Hasil terukur
@@ -105,9 +109,21 @@ Diukur pada 45 artikel sintetis (25 Indonesia, 20 Inggris, 5 topik, 15 pasangan 
 | Waktu proses 45 artikel | sekitar 1 detik setelah model dimuat | tidak ada syarat |
 | Hasil sama pada tiap proses | ya | ya |
 
+### LLM lokal (Ollama, `qwen3.5:4b`)
+
+Diukur dengan `python scripts/measure_llm.py` pada 8 artikel (1 Indonesia dan 1 Inggris dari 4 topik) dan 5 klaster dari data sintetis yang sama. Ukuran ini hanya 13 panggilan.
+
+| Ukuran | Prompt mentah | Prompt terstruktur |
+|---|---|---|
+| Ringkasan dalam batas 25% kata | 0 dari 8 | 8 dari 8 |
+| Ringkasan berbahasa sama dengan artikel | 4 dari 8 | 8 dari 8 |
+| Nama klaster 2 sampai 4 kata | 0 dari 5 | 5 dari 5 |
+| Panggilan lewat 60 detik | 9 dari 13 | 0 dari 13 |
+| Waktu rata-rata | 13 sampai 160 detik | 1,4 detik per ringkasan, 0,5 detik per nama |
+
 ## Prompt engineering
 
-Seluruh kode `core/` dan data uji dibuat lewat prompt ke LLM, dan setiap prompt dicatat di [PROMPT_LOG.md](PROMPT_LOG.md) (17 entri). Pola kerjanya sama di tiap modul: prompt mentah dijalankan lebih dulu sebagai baseline, hasilnya diukur terhadap tes Giani dan SPEC, lalu prompt terstruktur ditulis dari temuan itu dan diukur dengan cara yang sama. Prompt panjang ada di folder `prompts/`, dan keluaran baseline disimpan di `prompts/*_output.txt`.
+Seluruh kode `core/` dan data uji dibuat lewat prompt ke LLM, dan setiap prompt dicatat di [PROMPT_LOG.md](PROMPT_LOG.md) (22 entri). Pola kerjanya sama di tiap modul: prompt mentah dijalankan lebih dulu sebagai baseline, hasilnya diukur terhadap tes Giani dan SPEC, lalu prompt terstruktur ditulis dari temuan itu dan diukur dengan cara yang sama. Prompt panjang ada di folder `prompts/`, dan keluaran baseline disimpan di `prompts/*_output.txt`.
 
 Teknik yang dipakai: context setting (SPEC dan tipe data ditempel ke prompt), role prompting (peran pengembang atau penguji), constraint prompting (batasan numerik dan aturan yang bisa diuji), output formatting (satu blok kode per file), few-shot (satu contoh perilaku), chain of thought dan self review.
 
@@ -121,10 +137,14 @@ Teknik yang dipakai: context setting (SPEC dan tipe data ditempel ke prompt), ro
 | Ingest (No 9 dan 10) | 0 dari 3 fungsi sesuai kontrak, URL benar 2 dari 6, 3 crash | 22 tes ingest lulus, deteksi bahasa 45 dari 45 |
 | Ringkasan (No 13 dan 14) | 0 dari 2 fungsi sesuai kontrak, pemecah kalimat benar 4 dari 11, batas 25% dilanggar 45 dari 45 | 35 tes lulus |
 | Klaster (No 15 dan 16) | 0 dari 1 fungsi sesuai kontrak, purity 0,56, pasangan ID dan EN 7 dari 15, 1 dari 5 label berisi kata henti | purity 0,84, 15 dari 15 pasangan, 18 tes klaster dan pipeline lulus |
+| LLM lokal (No 20 sampai 22) | Batas 25% dilanggar 8 dari 8, nama klaster salah panjang 5 dari 5, 9 dari 13 panggilan lewat 60 detik | Batas 25% dipenuhi 8 dari 8, nama klaster sesuai 5 dari 5, tidak ada panggilan lewat 60 detik, 14 tes lulus |
 
 ### Prompt yang gagal atau perlu diperbaiki
 
 - **No 16, percobaan pertama:** kode klaster dari prompt terstruktur hanya lulus 16 dari 18 tes, dengan purity 0,76 dari syarat 0,80. Penyebabnya nama kota fiktif yang muncul di banyak topik sehingga menarik artikel lintas topik pada ruang embedding. Perbaikan dilakukan manual dengan membuang kata yang muncul di lebih dari 10% artikel. Ambang itu dipilih pada data sintetis yang sama dengan tes, jadi belum tervalidasi pada berita nyata.
+- **No 22:** pengukuran pertama menandai 2 ringkasan Indonesia sebagai salah bahasa. Penyebabnya pemeriksa bahasa yang mengembalikan `other` untuk kalimat pendek penuh nama, bukan model. Pemeriksa diperbaiki secara manual setelah hasil terlihat, jadi angka 8 dari 8 diperoleh dengan pemeriksa yang sudah diperbaiki.
+- **No 21:** tiga tes pertama gagal karena artikel uji terlalu pendek untuk anggaran 25%. Yang diperbaiki data uji, bukan kode.
+- **No 20:** prompt mentah menghasilkan kode yang jalan tetapi menyalin artikel, mengabaikan bahasa, dan lambat karena mode berpikir bawaan.
 - **No 8:** kriteria awal issue (tes di `conftest` tidak lagi dilewati setelah models) ternyata tidak bisa dicapai karena tes itu butuh fungsi lain, lalu diganti tes khusus models.
 - **No 5:** hasil prompt melanggar aturan lint pada berkas tes, dan diperbaiki manual dengan ruff format dan `zip(..., strict=True)`.
 - **No 4, 7, 9, 13, 15:** prompt mentah menghasilkan kode yang jalan tetapi tidak sesuai kontrak tes, dan kegagalannya menjadi dasar prompt berikutnya.
@@ -142,6 +162,11 @@ Daftar lengkap ada di [docs/DEMO.md](docs/DEMO.md). Yang paling penting:
 - Ringkasan ekstraktif memakai skor frekuensi kata, sedangkan SPEC F2 menyebut TextRank. Tes penerimaan lulus, tetapi perbandingan dengan TextRank belum dilakukan.
 - Embedding memakai batas 128 token bawaan model, sedangkan SPEC F3 menyebut 512 token. Pada data sintetis hasilnya identik, tetapi berita nyata yang lebih panjang akan terpotong.
 - Perbandingan K-Means dan HDBSCAN belum dikerjakan.
+- Ukuran LLM hanya 13 panggilan pada artikel sintetis 43 sampai 60 kata. Pada artikel sependek itu anggaran 25% hanya 10 sampai 15 kata, jadi ringkasan LLM selalu satu kalimat walau diminta dua atau tiga. Jalur multi kalimat dan artikel panjang belum diukur pada model sungguhan.
+- Tidak ada cek otomatis bahwa ringkasan LLM hanya memuat fakta dari artikel, dan teks artikel masuk langsung ke prompt sehingga rentan prompt injection. Panjang jawaban tetap divalidasi dan jawaban yang melanggar kembali ke ringkasan ekstraktif, tetapi isinya tidak diperiksa (catatan review Giani pada PR #37).
+- Jalur LLM belum diuji manual oleh Giani (M17 dan M18) karena tidak ada Ollama di laptopnya. Pengukuran ada pada skrip `scripts/measure_llm.py` dan tes otomatis dengan server tiruan.
+- Aturan nama klaster hanya memeriksa panjang 2 sampai 4 kata, jadi mutu nama masih subjektif. Contohnya `Bintang Garuda` memakai nama tim, dan `Banjir Tirtamas` memakai nama kota fiktif.
+- Waktu proses penuh dengan LLM pada 45 artikel belum diukur. Perkiraan dari ukuran di atas sekitar 1 menit, jadi lakukan satu uji penuh sebelum demo.
 - Unduhan URL diuji otomatis dengan respons tiruan, dan secara manual oleh Giani pada empat situs (Kompas, BBC, CNN Indonesia, Detik). Artikel berbayar hanya diringkas dari bagian yang terbuka, karena paywall tidak dideteksi dan baris kredit (Penulis, Editor, Penyelaras Bahasa, Baca juga) dibuang saat ekstraksi.
 - Pada 45 artikel sintetis, satu klaster ("final, fitur, league") mencampur dua artikel olahraga dan satu artikel teknologi (issue #30 dari uji manual). Mengganti k ke 5 tidak membantu: purity turun dari 0,84 menjadi 0,76 pada data yang sama.
 
