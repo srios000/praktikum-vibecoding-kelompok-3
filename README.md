@@ -33,7 +33,7 @@ Lalu buka `http://127.0.0.1:8000`. FastAPI menyajikan halaman web dari `web/dist
 Catatan penting:
 
 - Pemasangan membawa torch, jadi ukurannya besar dan butuh waktu.
-- Permintaan pertama memuat model embedding `paraphrase-multilingual-MiniLM-L12-v2`. Bila model belum ada di komputer, ada unduhan sekitar 470 MB dari Hugging Face, dan sesudahnya permintaan berjalan sekitar 1 detik untuk 45 artikel. Lakukan satu permintaan pemanasan sebelum demo.
+- Permintaan pertama memuat model embedding `paraphrase-multilingual-MiniLM-L12-v2`. Bila model belum ada di komputer, ada unduhan sekitar 470 MB dari Hugging Face, dan sesudahnya permintaan berjalan sekitar 1 detik untuk 45 artikel. Pemanasan model berjalan otomatis di latar belakang saat server start (siap sekitar 8 detik bila model sudah ada di cache), jadi tidak perlu permintaan pemanasan manual.
 - LLM tidak wajib. Bila `LLM_BASE_URL` kosong, ringkasan memakai metode ekstraktif dan label klaster memakai kata kunci. Salin `.env.example` menjadi `.env` bila ingin mengisinya. Jangan pernah memasukkan `.env` ke repo.
 
 ### Untuk pengembangan
@@ -45,7 +45,7 @@ ruff check .
 cd web && npm install && npm run dev      # http://localhost:4321, /api diteruskan ke :8000
 ```
 
-Tes klaster dan pipeline ikut mengunduh model embedding pada pemakaian pertama. Seluruh suite berisi 131 tes dan semuanya lulus pada `main`.
+Tes klaster dan pipeline ikut mengunduh model embedding pada pemakaian pertama. Seluruh suite berisi 134 tes dan semuanya lulus pada `main`.
 
 ## Cara memakai
 
@@ -142,7 +142,8 @@ Daftar lengkap ada di [docs/DEMO.md](docs/DEMO.md). Yang paling penting:
 - Ringkasan ekstraktif memakai skor frekuensi kata, sedangkan SPEC F2 menyebut TextRank. Tes penerimaan lulus, tetapi perbandingan dengan TextRank belum dilakukan.
 - Embedding memakai batas 128 token bawaan model, sedangkan SPEC F3 menyebut 512 token. Pada data sintetis hasilnya identik, tetapi berita nyata yang lebih panjang akan terpotong.
 - Perbandingan K-Means dan HDBSCAN belum dikerjakan.
-- Unduhan URL hanya diuji dengan respons tiruan, belum dengan situs berita sungguhan.
+- Unduhan URL diuji otomatis dengan respons tiruan, dan secara manual oleh Giani pada empat situs (Kompas, BBC, CNN Indonesia, Detik). Artikel berbayar hanya diringkas dari bagian yang terbuka, karena paywall tidak dideteksi dan baris kredit (Penulis, Editor, Penyelaras Bahasa, Baca juga) dibuang saat ekstraksi.
+- Pada 45 artikel sintetis, satu klaster ("final, fitur, league") mencampur dua artikel olahraga dan satu artikel teknologi (issue #30 dari uji manual). Mengganti k ke 5 tidak membantu: purity turun dari 0,84 menjadi 0,76 pada data yang sama.
 
 ## Tim
 
