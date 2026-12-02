@@ -54,6 +54,16 @@ Tes klaster dan pipeline ikut mengunduh model embedding pada pemakaian pertama. 
 3. Atur panjang ringkasan (1 sampai 3 kalimat) dan jumlah klaster (otomatis atau manual), lalu proses. Satu batch maksimal 100 artikel dan artikel di bawah 40 kata dicatat sebagai kegagalan.
 4. Hasil berupa klaster berlabel beserta ringkasan tiap artikel, peta 2D, dan daftar kegagalan. Satu artikel atau URL yang gagal tidak menghentikan artikel lainnya.
 
+## Tangkapan layar
+
+Hasil untuk 45 artikel sintetis dari data/synthetic/news_synthetic_45.csv dengan ringkasan 2 kalimat, ditambah satu URL yang sengaja dibuat mati. Gambar pertama menampilkan ringkasan run dan peta 2D, gambar kedua menampilkan satu klaster beserta ringkasan tiap artikelnya, dan gambar ketiga menampilkan daftar input yang gagal.
+
+![Ringkasan run dan peta 2D artikel](docs/screenshots/1-ringkasan-dan-peta.jpg)
+
+![Satu klaster beserta ringkasan tiap artikel](docs/screenshots/2-klaster.jpg)
+
+![Daftar input yang gagal](docs/screenshots/3-daftar-gagal.jpg)
+
 ## Cara kerja
 
 Alur ada di `core/pipeline.py`: baca masukan, ringkas, kelompokkan, beri label, lalu proyeksikan ke 2D.
