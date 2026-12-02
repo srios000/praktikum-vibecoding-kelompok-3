@@ -71,7 +71,7 @@ Jalankan aplikasi seperti di README, lalu coba satu per satu. Isi kolom **Hasil*
 | M04 | Paste teks | Tempel 3 artikel dipisah `---` | 3 artikel diproses, judul = baris pertama | lulus | 3 artikel diproses, judul = baris pertama, sumber "pasted" |
 | M05 | Paste artikel pendek | Tempel 1 artikel normal + 1 artikel 1 kalimat | Yang pendek gagal "Text too short to summarize", yang lain jalan | lulus | 2 berhasil; "Pasted article 2: Text too short to summarize", artikel lain tetap diringkas |
 | M06 | URL berita asli | Tempel URL dari bagian 4 (minimal 3 situs berbeda) | Judul dan isi terambil, ringkasan masuk akal | lulus | 4 situs (Kompas, BBC, CNN Indonesia, Detik): semua terambil, diringkas, dan masuk cluster |
-| M07 | URL paywall/diblokir | Tempel 1 URL berbayar atau situs yang memblokir | Pesan "Page returned 403 (site blocks scraping)" atau "No article text found" | sebagian | Artikel berbayar kompas.id tidak ditolak: bagian yang terbuka ikut diringkas. Ringkasan memuat sisa teks "Penulis: Editor: Penyelaras Bahasa:" (bug) |
+| M07 | URL paywall/diblokir | Tempel 1 URL berbayar atau situs yang memblokir | Pesan "Page returned 403 (site blocks scraping)" atau "No article text found" | sebagian | Bug teks kredit "Penulis: Editor: Penyelaras Bahasa:" diperbaiki di PR #32 (Issue #29), diuji ulang 2 Des 20:04: ringkasan bersih. Sisa: artikel berbayar tetap diproses dari bagian yang terbuka, tidak ditolak (keterbatasan, lihat docs/DEMO.md) |
 | M08 | URL tidak ada | Tempel URL yang salah ketik / sudah dihapus | "Page returned 404" | lulus | "Page returned 404" |
 | M09 | URL bukan artikel | Tempel halaman beranda situs berita | "No article text found" | lulus | "No article text found" |
 | M10 | Campuran ketiga input | URL + paste + CSV sekaligus dalam satu run | Semua sumber diproses bersama, kegagalan tercatat terpisah | | |
@@ -93,7 +93,7 @@ Jalankan aplikasi seperti di README, lalu coba satu per satu. Isi kolom **Hasil*
 
 | ID | Skenario | Langkah | Hasil yang diharapkan | Hasil | Catatan |
 |---|---|---|---|---|---|
-| M19 | Jumlah cluster otomatis | Run M01 dengan k = Auto | Minimal 3 cluster, tiap cluster jelas satu topik | sebagian | 8 cluster untuk 5 topik; cluster "final, fitur, league" mencampur olahraga dan teknologi |
+| M19 | Jumlah cluster otomatis | Run M01 dengan k = Auto | Minimal 3 cluster, tiap cluster jelas satu topik | sebagian | 8 cluster untuk 5 topik; cluster "final, fitur, league" mencampur olahraga dan teknologi. Issue #30, ditutup wontfix: k=5 menurunkan purity ke 0,76 |
 | M20 | Lintas bahasa | Lihat cluster olahraga/ekonomi di hasil M19 | Artikel ID dan EN dengan topik sama ada di cluster yang sama | lulus | Pasangan ID/EN (mis. "Pemkot Tirtamas Salurkan Kredit..." dan "Tirtamas City Disburses...") di cluster yang sama |
 | M21 | k manual | Set k = 5 lalu k = 3 | Jumlah cluster sesuai pilihan | lulus | k=5 menghasilkan 5 cluster, k=3 menghasilkan 3 |
 | M22 | Label cluster | Baca semua label | 3 kata kunci bermakna (bukan "yang", "the"), tidak kembar antar cluster | lulus | 8 label, masing-masing 3 kata kunci, tidak ada stopword, tidak kembar. Catatan: "tirtamas" (nama kota fiktif) muncul di label |
@@ -153,6 +153,6 @@ Screenshot: (lampirkan)
 |---|---|
 | Tes otomatis lulus / total | 131 / 131 (Windows, Python 3.12.10) |
 | Uji manual lulus / total | 26 lulus, 2 sebagian, 0 gagal dari 28 yang diuji (34 skenario; M17 dan M18 tidak diuji karena LLM belum dibangun; M10, M11, M14, M34 belum diuji) |
-| Bug ditemukan / diperbaiki | 2 ditemukan (M19 kualitas cluster, M07 teks kredit di ringkasan) / 0 diperbaiki per 2 Des 17:30 |
+| Bug ditemukan / diperbaiki | 2 ditemukan / 1 diperbaiki: #29 teks kredit di ringkasan (diperbaiki PR #32, diuji ulang), #30 cluster campuran (wontfix, dicatat sebagai keterbatasan) |
 | Waktu proses 45 artikel | 1,2 detik (setelah model termuat) |
 | Acceptance criteria SPEC bagian 8 terpenuhi | 7/7 (butir "≥3 cluster yang masuk akal" terpenuhi secara otomatis, purity 0,84, tetapi uji manual menemukan satu cluster campuran, lihat M19) |
