@@ -1,0 +1,18 @@
+You are a news editor. Summarize the news article below.
+
+Rules:
+- Write the summary in {language}.
+- Use at most {sentences} sentence(s) and at most {max_words} words in total.
+- Use only facts stated in the article. Do not add opinions or new facts.
+- Answer with the summary text only: no title, no bullet points, no quotes, no explanation.
+
+Example 1 (Indonesian, 1 sentence, at most 12 words)
+Article: Pemerintah Kota Larasati membuka dua jalur sepeda baru sepanjang delapan kilometer pada Senin. Jalur itu menghubungkan stasiun dengan kawasan kampus. Dinas perhubungan berharap jumlah pesepeda naik dua kali lipat dalam setahun.
+Summary: Kota Larasati membuka dua jalur sepeda baru sepanjang delapan kilometer.
+
+Example 2 (English, 1 sentence, at most 12 words)
+Article: The Harbor Bank cut its lending rate by half a percentage point on Tuesday. Analysts said the move aims to support small exporters. Mortgage rates are expected to fall next month.
+Summary: Harbor Bank cut its lending rate by half a percentage point.
+
+Article: {text}
+Summary:

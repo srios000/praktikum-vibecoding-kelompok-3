@@ -1,0 +1,23 @@
+import requests
+
+OLLAMA_URL = "http://localhost:11434/api/generate"
+MODEL = "qwen3.5:4b"
+
+
+def ask_llm(prompt):
+    response = requests.post(
+        OLLAMA_URL,
+        json={"model": MODEL, "prompt": prompt, "stream": False},
+    )
+    return response.json()["response"]
+
+
+def summarize(text):
+    """Ringkas satu artikel berita menjadi beberapa kalimat."""
+    return ask_llm(f"Ringkas berita berikut menjadi 3 kalimat:\n\n{text}")
+
+
+def name_cluster(articles):
+    """Beri nama untuk sekelompok artikel berita yang topiknya sama."""
+    joined = "\n\n".join(articles)
+    return ask_llm(f"Berikan nama untuk topik dari kumpulan berita berikut:\n\n{joined}")

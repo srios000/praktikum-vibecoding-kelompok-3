@@ -1,12 +1,55 @@
 """The whole run: ingest, summarize, cluster. Called by api/main.py (SPEC.md section 4)."""
 
 import time
+from collections import Counter
 from dataclasses import replace
 
 from core.cluster import cluster_articles
 from core.ingest import fetch_urls, parse_csv, parse_texts
-from core.models import RunResult
+from core.llm import LLMError, is_available, llm_cluster_name, llm_summary
+from core.models import Article, Cluster, RunResult, Summary
 from core.summarize import summarize
+
+TITLES_PER_CLUSTER = 5
+
+
+def summarize_all(
+    articles: list[Article], n_sentences: int, method: str
+) -> tuple[list[Summary], bool]:
+    """Summaries in article order, and whether the LLM is still usable afterwards.
+
+    With method "llm", an article whose LLM answer fails or breaks the length rule falls back to
+    the extractive summary and is marked `fell_back`. One failed server call stops further calls.
+    """
+    wants_llm = method == "llm"
+    usable = wants_llm and is_available()
+    summaries = []
+    for article in articles:
+        summary = None
+        if usable:
+            try:
+                summary = llm_summary(article, n_sentences)
+            except LLMError:
+                usable = False
+        if summary is None:
+            summary = replace(summarize(article, n_sentences), fell_back=wants_llm)
+        summaries.append(summary)
+    return summaries, usable
+
+
+def name_clusters(clusters: list[Cluster], articles: list[Article]) -> None:
+    """Replace each label by an LLM name. A failure keeps the keyword label (F4)."""
+    by_id = {article.id: article for article in articles}
+    for cluster in clusters:
+        members = [by_id[i] for i in cluster.article_ids]
+        lang = Counter(a.lang for a in members).most_common(1)[0][0]
+        titles = [a.title for a in members[:TITLES_PER_CLUSTER]]
+        try:
+            name = llm_cluster_name(cluster.keywords, titles, lang)
+        except LLMError:
+            return
+        if name:
+            cluster.label = name
 
 
 def run(
@@ -26,10 +69,10 @@ def run(
     failures += pasted_failures + csv_failures
     articles = [replace(a, id=f"a{i}") for i, a in enumerate(articles, start=1)]
 
-    # The LLM option is not built yet, so asking for it falls back to extractive (F8).
-    fell_back = summary_method == "llm"
-    summaries = [replace(summarize(a, summary_sentences), fell_back=fell_back) for a in articles]
+    summaries, llm_usable = summarize_all(articles, summary_sentences, summary_method)
     clusters, points, chosen_k, score = cluster_articles(articles, k)
+    if llm_usable:
+        name_clusters(clusters, articles)
     return RunResult(
         articles=articles,
         summaries=summaries,
