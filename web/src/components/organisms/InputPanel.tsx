@@ -12,6 +12,7 @@ import {
   runBatch,
   urlLines,
 } from "../../lib/stores";
+import { $shared, keepInput, receiveShare } from "../../lib/share";
 import Button from "../atoms/Button";
 import Card from "../atoms/Card";
 import FileInput from "../atoms/FileInput";
@@ -32,9 +33,12 @@ export default function InputPanel() {
   const settings = useStore($settings);
   const health = useStore($health);
   const run = useStore($run);
+  const shared = useStore($shared);
   const loading = run.status === "loading";
 
   useEffect(() => {
+    keepInput();
+    receiveShare();
     void loadHealth();
   }, []);
 
@@ -54,6 +58,16 @@ export default function InputPanel() {
 
   return (
     <Card as="aside" aria-label="Articles and settings" className="space-y-6">
+      {shared && (
+        <div className="flex items-start justify-between gap-3">
+          <Notice variant="progress" className="flex-1">
+            {shared} Share more articles from other apps, or run the batch below.
+          </Notice>
+          <Button variant="ghost" size="sm" onClick={() => $shared.set(null)} aria-label="Dismiss">
+            ✕
+          </Button>
+        </div>
+      )}
       <div className="space-y-3">
         <TabBar
           idPrefix="input"

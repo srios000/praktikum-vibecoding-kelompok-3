@@ -1,9 +1,11 @@
 import { useStore } from "@nanostores/react";
 
 import { type ArticleView, articleViews, clusterColor, sortClusters } from "../../lib/clusters";
+import { clusterText } from "../../lib/share";
 import { $run } from "../../lib/stores";
 import ArticleItem from "../molecules/ArticleItem";
 import ClusterHeader from "../molecules/ClusterHeader";
+import ShareButton from "../molecules/ShareButton";
 
 /** F4 and F5: each cluster with its label, size, and the summary of every article in it. */
 export default function ClusterList() {
@@ -39,6 +41,12 @@ export default function ClusterList() {
             label={cluster.label}
             count={cluster.article_ids.length}
             keywords={cluster.keywords}
+            action={
+              <ShareButton
+                title={cluster.label}
+                getText={() => clusterText(cluster.label, articleViews(result, cluster.article_ids))}
+              />
+            }
           />
           <Articles views={articleViews(result, cluster.article_ids)} />
         </section>
