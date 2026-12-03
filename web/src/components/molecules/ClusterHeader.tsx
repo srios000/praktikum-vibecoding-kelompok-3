@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import Badge from "../atoms/Badge";
 import ColorDot from "../atoms/ColorDot";
+import TopicEmoji from "../atoms/TopicEmoji";
 
 type Props = {
   id: string;
@@ -17,7 +18,8 @@ export default function ClusterHeader({ id, color, label, count, keywords, actio
   return (
     <header className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
       <ColorDot color={color} />
-      <h3 id={id} className="text-xl font-semibold text-ink">
+      <h3 id={id} className="flex items-baseline gap-2 text-xl font-semibold text-ink">
+        <TopicEmoji cluster={{ label, keywords }} />
         {label}
       </h3>
       <span className="text-sm text-graphite tabular-nums">

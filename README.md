@@ -82,7 +82,7 @@ Alur ada di `core/pipeline.py`: baca masukan, ringkas, kelompokkan, beri label, 
 | Representasi | Embedding multibahasa `paraphrase-multilingual-MiniLM-L12-v2` dari judul dan isi, setelah kata yang muncul di lebih dari 10% artikel (pada batch minimal 20) dibuang |
 | Klaster | Agglomerative clustering (cosine, average linkage), k otomatis dari 3 sampai min(8, n-1) dengan skor silhouette, atau k manual |
 | Label | Tiga kata kunci teratas dengan c-TF-IDF, tanpa kata henti, angka, dan kata kembar antar klaster. Dengan LLM aktif, nama 2 sampai 4 kata dibuat dari kata kunci dan judul |
-| Peta 2D | PCA ke dua dimensi |
+| Peta 2D | PCA ke dua dimensi. Setiap klaster diberi emoji topik dari daftar kata Indonesia dan Inggris yang tetap di web/src/lib/topics.ts, dicocokkan dengan label dan kata kuncinya. Klaster yang tidak cocok dengan topik mana pun hanya memakai warna |
 | Ringkasan gabungan | Teks artikel anggota klaster yang berbahasa mayoritas digabung menjadi satu teks, lalu diringkas dengan metode dan aturan panjang yang sama dengan run (ekstraktif, atau LLM dengan cadangan ekstraktif). LLM hanya menerima artikel utuh sampai 2.000 kata agar muat di konteks model lokal. Dikerjakan di api/combined.py setelah pipeline selesai |
 | Unduh CSV | Dibuat di browser dari hasil yang sedang tampil, UTF-8 dengan BOM agar terbaca Excel |
 
