@@ -6,6 +6,7 @@ LLM_MODEL. Every function here either returns a usable result or tells the calle
 """
 
 import json
+import logging
 import re
 import urllib.request
 from pathlib import Path
@@ -15,6 +16,7 @@ from core.config import get_settings
 from core.models import Article, Summary
 from core.summarize.splitter import split_sentences
 
+logger = logging.getLogger("uvicorn.error")
 TIMEOUT_SECONDS = 60
 PROMPTS = Path(__file__).parent / "prompts"
 MAX_SHARE = 0.25
@@ -30,9 +32,16 @@ def load_prompt(name: str) -> str:
     return (PROMPTS / f"{name}.txt").read_text(encoding="utf-8")
 
 
+def auth_headers() -> dict:
+    key = get_settings().llm_api_key
+    return {"Authorization": f"Bearer {key}"} if key else {}
+
+
 def post(url: str, payload: dict) -> dict:
     request = urllib.request.Request(
-        url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"}
+        url,
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json", **auth_headers()},
     )
     with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
         return json.load(response)
@@ -57,20 +66,47 @@ def chat(prompt: str, max_tokens: int) -> str:
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0,
         "seed": 0,
-        "max_tokens": max_tokens,
-        "reasoning_effort": "none",
+        # Models that cannot switch thinking off (Gemini) spend part of the budget on it.
+        "max_tokens": max_tokens + settings.llm_extra_tokens,
+        "reasoning_effort": settings.llm_reasoning_effort,
     }
     try:
+        data = post_dropping_unknown(url, payload, ("seed", "reasoning_effort"))
+        return clean(data["choices"][0]["message"].get("content") or "")
+    except (OSError, ValueError, KeyError, IndexError, TypeError) as error:
+        log_failure("chat", error)
+        raise LLMError(f"{type(error).__name__}: {error}") from error
+
+
+def post_dropping_unknown(url: str, payload: dict, optional: tuple[str, ...]) -> dict:
+    """Post, and on a 400 drop the optional field the server rejects (Gemini has no seed)."""
+    while True:
         try:
-            data = post(url, payload)
+            return post(url, payload)
         except HTTPError as error:
             if error.code != 400:
                 raise
-            del payload["reasoning_effort"]  # a server that does not know the field
-            data = post(url, payload)
-        return clean(data["choices"][0]["message"]["content"] or "")
-    except (OSError, ValueError, KeyError, IndexError, TypeError) as error:
-        raise LLMError(f"{type(error).__name__}: {error}") from error
+            body = read_body(error)
+            error.body = body
+            left = [field for field in optional if field in payload]
+            named = [field for field in left if field in body]
+            if not left:
+                raise
+            del payload[(named or left)[-1]]
+
+
+def read_body(error: HTTPError) -> str:
+    try:
+        return error.read().decode("utf-8", "replace")
+    except OSError:
+        return ""
+
+
+def log_failure(where: str, error: Exception) -> None:
+    body = ""
+    if isinstance(error, HTTPError):
+        body = getattr(error, "body", None) or read_body(error)
+    logger.warning("LLM %s failed: %s %s %s", where, type(error).__name__, error, body[:500])
 
 
 def is_available() -> bool:
@@ -80,9 +116,11 @@ def is_available() -> bool:
         return False
     try:
         url = settings.llm_base_url.rstrip("/") + "/models"
-        with urllib.request.urlopen(url, timeout=3) as response:
+        request = urllib.request.Request(url, headers=auth_headers())
+        with urllib.request.urlopen(request, timeout=3) as response:
             return response.status == 200
-    except (OSError, ValueError):
+    except (OSError, ValueError) as error:
+        log_failure("models", error)
         return False
 
 
