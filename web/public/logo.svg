@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 456 140" role="img" aria-label="AKAITO">
+  <g fill="none" stroke="#1e2228" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 110 L50 30 L78 110 M31 85 H69"/>
+    <path d="M104 30 V110 M150 30 L104 76 M122 60 L152 110"/>
+    <path d="M176 110 L204 30 L232 110 M185 85 H223"/>
+    <path d="M300 30 H352 M326 30 V110"/>
+    <ellipse cx="408" cy="70" rx="30" ry="40"/>
+  </g>
+  <path d="M262 46 V104 Q262 112 268 112 Q274 112 274 104 V46" fill="none" stroke="#c8312b" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="262" cy="29" r="6" fill="#c8312b"/>
+  <circle cx="274" cy="29" r="6" fill="#c8312b"/>
+</svg>

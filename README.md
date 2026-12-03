@@ -1,4 +1,4 @@
-# Peringkas dan Pengelompok Berita
+# AKAITO (赤い糸): Peringkas dan Pengelompok Berita
 
 Kelompok 3, Topik 4, Praktikum Vibe Coding dan Prompt Engineering.
 
