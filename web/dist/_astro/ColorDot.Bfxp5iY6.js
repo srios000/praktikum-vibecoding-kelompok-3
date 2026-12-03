@@ -1,0 +1,1 @@
+import{n as e,t}from"./jsx-runtime.Ck703MoE.js";var n=t(),r=e(`inline-block shrink-0 rounded-full`,{variants:{size:{sm:`size-2.5`,md:`size-3.5`}},defaultVariants:{size:`md`}});function i({color:e,size:t}){return(0,n.jsx)(`span`,{"aria-hidden":`true`,className:r({size:t}),style:{backgroundColor:e}})}export{i as t};
