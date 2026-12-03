@@ -1,5 +1,6 @@
 import logging
 import threading
+import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass
@@ -13,6 +14,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
+from api.combined import combined_summaries
 from api.schemas import MAX_ARTICLES, Health, ProcessRequest, RunResult, RunSettings
 from core.config import get_settings
 from core.ingest import parse_csv, parse_texts
@@ -137,6 +139,7 @@ async def process(
     run: Annotated[Callable[..., Any], Depends(get_pipeline)],
 ) -> dict[str, Any]:
     """Takes JSON, or multipart with the same JSON in `payload` and the file in `csv`."""
+    start = time.perf_counter()
     result = await run_in_threadpool(
         run,
         urls=batch.urls,
@@ -146,7 +149,15 @@ async def process(
         summary_method=batch.settings.summary_method,
         k=batch.settings.k,
     )
-    return asdict(result)
+    data = asdict(result)
+    data["cluster_summaries"] = await run_in_threadpool(
+        combined_summaries,
+        result,
+        batch.settings.summary_sentences,
+        batch.settings.summary_method,
+    )
+    data["seconds"] = max(result.seconds, time.perf_counter() - start)
+    return data
 
 
 def openapi() -> dict[str, Any]:

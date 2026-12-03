@@ -57,6 +57,15 @@ class Cluster(BaseModel):
     article_ids: list[str]
 
 
+class ClusterSummary(BaseModel):
+    """F10: a combined summary of one cluster, made from the texts of its articles."""
+
+    cluster_id: int
+    sentences: list[str]
+    method: Literal["extractive", "llm"]
+    fell_back: bool
+
+
 class Point(BaseModel):
     article_id: str
     x: float
@@ -68,6 +77,7 @@ class RunResult(BaseModel):
     articles: list[Article]
     summaries: list[Summary]
     clusters: list[Cluster]
+    cluster_summaries: list[ClusterSummary]  # added by the API, not by core.pipeline
     points: list[Point]
     failures: list[Failure]
     k: int

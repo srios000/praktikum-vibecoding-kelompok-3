@@ -76,6 +76,23 @@ export interface components {
             /** Article Ids */
             article_ids: string[];
         };
+        /**
+         * ClusterSummary
+         * @description F10: a combined summary of one cluster, made from the texts of its articles.
+         */
+        ClusterSummary: {
+            /** Cluster Id */
+            cluster_id: number;
+            /** Sentences */
+            sentences: string[];
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "extractive" | "llm";
+            /** Fell Back */
+            fell_back: boolean;
+        };
         /** Failure */
         Failure: {
             /** Input Ref */
@@ -112,6 +129,8 @@ export interface components {
             summaries: components["schemas"]["Summary"][];
             /** Clusters */
             clusters: components["schemas"]["Cluster"][];
+            /** Cluster Summaries */
+            cluster_summaries: components["schemas"]["ClusterSummary"][];
             /** Points */
             points: components["schemas"]["Point"][];
             /** Failures */

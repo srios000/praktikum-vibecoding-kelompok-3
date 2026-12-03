@@ -4,6 +4,7 @@ import type { components } from "./api-types";
 type Schemas = components["schemas"];
 export type Article = Schemas["Article"];
 export type Cluster = Schemas["Cluster"];
+export type ClusterSummary = Schemas["ClusterSummary"];
 export type Failure = Schemas["Failure"];
 export type Health = Schemas["Health"];
 export type RunResult = Schemas["RunResult"];

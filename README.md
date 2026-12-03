@@ -18,6 +18,9 @@ Spesifikasi lengkap ada di [SPEC.md](SPEC.md), aturan kerja tim di [CONTRIBUTING
 | F6 | Peta 2D artikel berwarna menurut klaster | Selesai |
 | F7 | Daftar input yang gagal beserta alasannya | Selesai |
 | F8 | Ringkasan dan nama klaster dari LLM lokal, dengan cadangan ke metode ekstraktif | Selesai, diukur dengan Ollama `qwen3.5:4b`. Aplikasi tetap berjalan penuh tanpa LLM |
+| F9 | Unduh hasil sebagai CSV, satu baris per artikel | Selesai |
+| F10 | Ringkasan gabungan per klaster | Selesai, dari teks artikel anggota klaster yang berbahasa mayoritas |
+| F11 | Evaluasi ringkasan dengan ROUGE terhadap IndoSum | Selesai, lewat skrip terpisah, bukan di aplikasi |
 
 ## Cara menjalankan
 
@@ -48,7 +51,7 @@ ruff check .
 cd web && npm install && npm run dev      # http://localhost:4321, /api diteruskan ke :8000
 ```
 
-Tes klaster dan pipeline ikut mengunduh model embedding pada pemakaian pertama. Seluruh suite berisi 148 tes dan semuanya lulus pada `main`. Tes LLM memakai server HTTP tiruan, jadi tidak butuh Ollama.
+Tes klaster dan pipeline ikut mengunduh model embedding pada pemakaian pertama. Seluruh suite berisi 165 tes dan semuanya lulus. Tes LLM memakai server HTTP tiruan, jadi tidak butuh Ollama.
 
 ## Cara memakai
 
@@ -56,6 +59,7 @@ Tes klaster dan pipeline ikut mengunduh model embedding pada pemakaian pertama. 
 2. Teks tempel memakai baris pertama sebagai judul, dan beberapa artikel dipisah dengan baris `---`.
 3. Atur panjang ringkasan (1 sampai 3 kalimat) dan jumlah klaster (otomatis atau manual), lalu proses. Satu batch maksimal 100 artikel dan artikel di bawah 40 kata dicatat sebagai kegagalan.
 4. Hasil berupa klaster berlabel beserta ringkasan tiap artikel, peta 2D, dan daftar kegagalan. Satu artikel atau URL yang gagal tidak menghentikan artikel lainnya.
+5. Setiap klaster juga punya ringkasan gabungan di atas ringkasan artikelnya, dan tombol Download CSV menyimpan hasil sebagai satu baris per artikel beserta klaster dan ringkasannya.
 
 ## Tangkapan layar
 
@@ -79,6 +83,8 @@ Alur ada di `core/pipeline.py`: baca masukan, ringkas, kelompokkan, beri label, 
 | Klaster | Agglomerative clustering (cosine, average linkage), k otomatis dari 3 sampai min(8, n-1) dengan skor silhouette, atau k manual |
 | Label | Tiga kata kunci teratas dengan c-TF-IDF, tanpa kata henti, angka, dan kata kembar antar klaster. Dengan LLM aktif, nama 2 sampai 4 kata dibuat dari kata kunci dan judul |
 | Peta 2D | PCA ke dua dimensi |
+| Ringkasan gabungan | Teks artikel anggota klaster yang berbahasa mayoritas digabung menjadi satu teks, lalu diringkas dengan metode dan aturan panjang yang sama dengan run (ekstraktif, atau LLM dengan cadangan ekstraktif). LLM hanya menerima artikel utuh sampai 2.000 kata agar muat di konteks model lokal. Dikerjakan di api/combined.py setelah pipeline selesai |
+| Unduh CSV | Dibuat di browser dari hasil yang sedang tampil, UTF-8 dengan BOM agar terbaca Excel |
 
 Semua proses acak memakai seed tetap, jadi input yang sama menghasilkan klaster yang sama.
 
@@ -91,7 +97,7 @@ web/        Astro, React, Tailwind: halaman dan komponen (Atomic Design)
 tests/      Tes penerimaan dari Giani dan tes tambahan per modul
 data/       Data sintetis dan catatan sumbernya (data/README.md)
 prompts/    Prompt panjang dan keluaran baseline untuk perbandingan
-scripts/    Skrip ukur LLM (baseline dan prompt terstruktur)
+scripts/    Skrip ukur LLM (baseline dan prompt terstruktur) dan evaluasi ROUGE
 docs/       Panduan demo, keterbatasan, dan deploy Cloud Run
 ```
 
@@ -120,6 +126,21 @@ Diukur dengan `python scripts/measure_llm.py` pada 8 artikel (1 Indonesia dan 1 
 | Nama klaster 2 sampai 4 kata | 0 dari 5 | 5 dari 5 |
 | Panggilan lewat 60 detik | 9 dari 13 | 0 dari 13 |
 | Waktu rata-rata | 13 sampai 160 detik | 1,4 detik per ringkasan, 0,5 detik per nama |
+
+### ROUGE pada IndoSum
+
+Diukur dengan python scripts/evaluate_rouge.py pada 100 artikel pertama dari fold test.01 IndoSum, yaitu salinan JSON Lines di Hugging Face joshuasiagian/indosum dengan lisensi Apache 2.0. Rata-rata artikel 330 kata dan rata-rata ringkasan referensi 60 kata. Skornya F1 dari ROUGE-1, ROUGE-2, dan ROUGE-L pada token kata huruf kecil tanpa stemming, dirata-rata per artikel. Lead adalah n kalimat pertama artikel, baseline yang umum dipakai untuk ringkasan berita.
+
+| n kalimat | Metode | ROUGE-1 | ROUGE-2 | ROUGE-L | Rata-rata kata |
+|---|---|---|---|---|---|
+| 1 | lead | 0,391 | 0,345 | 0,381 | 24 |
+| 1 | ekstraktif | 0,221 | 0,141 | 0,196 | 16 |
+| 2 | lead | 0,545 | 0,477 | 0,521 | 47 |
+| 2 | ekstraktif | 0,330 | 0,211 | 0,282 | 31 |
+| 3 | lead | 0,605 | 0,530 | 0,572 | 67 |
+| 3 | ekstraktif | 0,381 | 0,248 | 0,318 | 45 |
+
+Ringkasan ekstraktif kami masih di bawah lead pada semua n. Skor lead yang tinggi menunjukkan ringkasan referensi IndoSum banyak memakai isi kalimat awal artikel, sedangkan metode kami memilih kalimat dari frekuensi kata dan hanya memberi bonus kecil untuk kalimat pertama. Ringkasan kami juga lebih pendek karena batas 25% kata, misalnya 45 kata dibanding 67 kata pada n = 3, sehingga recall-nya lebih rendah. Mode LLM belum diukur di sini karena butuh server LLM, tetapi skripnya sudah menerima pilihan --methods llm. IndoSum tidak disimpan di repo, jadi berkasnya perlu diunduh dulu sebelum skrip dijalankan.
 
 ## Prompt engineering
 
@@ -151,7 +172,7 @@ Teknik yang dipakai: context setting (SPEC dan tipe data ditempel ke prompt), ro
 
 ## Data
 
-Semua berkas data tercatat di [data/README.md](data/README.md) dengan jenis, sumber, dan lisensinya. Saat ini hanya data sintetis buatan sendiri. `data/synthetic/news_synthetic_45.csv` sekaligus menjadi CSV cadangan untuk demo.
+Semua berkas data tercatat di [data/README.md](data/README.md) dengan jenis, sumber, dan lisensinya. Data di repo hanya data sintetis buatan sendiri. IndoSum untuk evaluasi ROUGE (F11) diunduh terpisah dan tidak disimpan di repo. `data/synthetic/news_synthetic_45.csv` sekaligus menjadi CSV cadangan untuk demo.
 
 ## Keterbatasan
 
@@ -162,6 +183,8 @@ Daftar lengkap ada di [docs/DEMO.md](docs/DEMO.md). Yang paling penting:
 - Ringkasan ekstraktif memakai skor frekuensi kata, sedangkan SPEC F2 menyebut TextRank. Tes penerimaan lulus, tetapi perbandingan dengan TextRank belum dilakukan.
 - Embedding memakai batas 128 token bawaan model, sedangkan SPEC F3 menyebut 512 token. Pada data sintetis hasilnya identik, tetapi berita nyata yang lebih panjang akan terpotong.
 - Perbandingan K-Means dan HDBSCAN belum dikerjakan.
+- Ringkasan gabungan ikut aturan 25% kata, jadi klaster kecil berisi artikel pendek tetap mendapat satu kalimat. Pada 45 artikel sintetis dengan n = 3, empat dari delapan klaster mendapat tiga kalimat dan empat lainnya satu kalimat. Artikel berbahasa minoritas di klaster campuran tidak ikut diringkas.
+- ROUGE baru diukur pada 100 artikel IndoSum dan hanya untuk metode ekstraktif dan lead. Hasil ekstraktif masih di bawah lead, dan ROUGE ringkasan gabungan per klaster tidak bisa diukur karena tidak ada ringkasan referensi per klaster.
 - Ukuran LLM hanya 13 panggilan pada artikel sintetis 43 sampai 60 kata. Pada artikel sependek itu anggaran 25% hanya 10 sampai 15 kata, jadi ringkasan LLM selalu satu kalimat walau diminta dua atau tiga. Jalur multi kalimat dan artikel panjang belum diukur pada model sungguhan.
 - Tidak ada cek otomatis bahwa ringkasan LLM hanya memuat fakta dari artikel, dan teks artikel masuk langsung ke prompt sehingga rentan prompt injection. Panjang jawaban tetap divalidasi dan jawaban yang melanggar kembali ke ringkasan ekstraktif, tetapi isinya tidak diperiksa (catatan review Giani pada PR #37).
 - Jalur LLM belum diuji manual oleh Giani (M17 dan M18) karena tidak ada Ollama di laptopnya. Pengukuran ada pada skrip `scripts/measure_llm.py` dan tes otomatis dengan server tiruan.

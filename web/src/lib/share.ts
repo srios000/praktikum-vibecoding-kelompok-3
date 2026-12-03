@@ -69,8 +69,8 @@ export function receiveShare(): void {
   $shared.set("Shared text added as an article.");
 }
 
-/** Plain text that reads well in a chat app: the cluster label, then each article. */
-export function clusterText(label: string, views: ArticleView[]): string {
+/** Plain text that reads well in a chat app: the cluster label and summary, then each article. */
+export function clusterText(label: string, views: ArticleView[], combined: string[] = []): string {
   const articles = views.map(({ article, summary }) => {
     const lines = [article.title];
     if (summary?.sentences.length) lines.push(summary.sentences.join(" "));

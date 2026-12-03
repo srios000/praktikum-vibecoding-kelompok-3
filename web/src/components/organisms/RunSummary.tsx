@@ -1,7 +1,9 @@
 import { useStore } from "@nanostores/react";
 import { useEffect, useRef } from "react";
 
+import { downloadCsv } from "../../lib/export";
 import { $run } from "../../lib/stores";
+import Button from "../atoms/Button";
 import Card from "../atoms/Card";
 import Notice from "../atoms/Notice";
 import RunStat from "../molecules/RunStat";
@@ -46,11 +48,23 @@ export default function RunSummary() {
           <RunStat value={String(clusters.length)} label="topic clusters" />
           <RunStat value={`${seconds.toFixed(1)} s`} label="time taken" />
         </dl>
-        {clusters.length > 0 && (
-          <p className="mt-3 text-sm text-graphite">
-            k = {k}
-            {silhouette !== null && `, silhouette score ${silhouette.toFixed(2)}`}
-          </p>
+        {(clusters.length > 0 || articles.length > 0) && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-graphite">
+              {clusters.length > 0 && `k = ${k}`}
+              {clusters.length > 0 && silhouette !== null && `, silhouette score ${silhouette.toFixed(2)}`}
+            </p>
+            {articles.length > 0 && (
+              <Button variant="secondary" size="sm" onClick={() => downloadCsv(result)}>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
+                  <path d="M12 4v11" />
+                  <path d="m7 10 5 5 5-5" />
+                </svg>
+                Download CSV
+              </Button>
+            )}
+          </div>
         )}
         {clusters.length === 0 && articles.length > 0 && (
           <Notice className="mt-4">
