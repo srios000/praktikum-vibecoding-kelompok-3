@@ -1,6 +1,6 @@
 {
-  "name": "News Summarizer and Clusterer",
-  "short_name": "News Clusters",
+  "name": "AKAITO: news summarizer and clusterer",
+  "short_name": "AKAITO",
   "description": "Summarize a batch of news articles and group them by topic.",
   "id": "/",
   "start_url": "/",

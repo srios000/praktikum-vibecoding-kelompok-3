@@ -1,16 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="112" fill="#1e2228"/>
-  <rect x="140" y="108" width="232" height="296" rx="22" fill="#f6f7f4"/>
-  <rect x="172" y="144" width="168" height="28" rx="6" fill="#1e2228"/>
-  <rect x="166" y="200" width="180" height="18" fill="#f5dc4a"/>
-  <rect x="166" y="260" width="180" height="18" fill="#f5dc4a"/>
-  <g fill="#9aa1aa">
-    <rect x="172" y="204" width="168" height="10" rx="5"/>
-    <rect x="172" y="234" width="140" height="10" rx="5"/>
-    <rect x="172" y="264" width="168" height="10" rx="5"/>
-    <rect x="172" y="294" width="112" height="10" rx="5"/>
-  </g>
-  <circle cx="194" cy="354" r="15" fill="#3366cc"/>
-  <circle cx="238" cy="354" r="15" fill="#d4652a"/>
-  <circle cx="282" cy="354" r="15" fill="#2e9468"/>
+  <path d="M222 214 V352 Q222 388 256 388 Q290 388 290 352 V214" fill="none" stroke="#e0453c" stroke-width="40" stroke-linecap="round"/>
+  <circle cx="222" cy="138" r="27" fill="#e0453c"/>
+  <circle cx="290" cy="138" r="27" fill="#e0453c"/>
 </svg>
