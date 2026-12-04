@@ -17,7 +17,7 @@ Spesifikasi lengkap ada di [SPEC.md](SPEC.md), aturan kerja tim di [CONTRIBUTING
 | F5 | Tampilan hasil per klaster | Selesai |
 | F6 | Peta 2D artikel berwarna menurut klaster | Selesai |
 | F7 | Daftar input yang gagal beserta alasannya | Selesai |
-| F8 | Ringkasan dan nama klaster dari LLM lokal, dengan cadangan ke metode ekstraktif | Selesai, diukur dengan Ollama `qwen3.5:4b`. Aplikasi tetap berjalan penuh tanpa LLM |
+| F8 | Ringkasan dan nama klaster dari LLM, dengan cadangan ke metode ekstraktif | Selesai, diukur dengan Ollama qwen3.5:4b di lokal dan Gemini (gemini-3.8-flash) di versi daring. Aplikasi tetap berjalan penuh tanpa LLM |
 | F9 | Unduh hasil sebagai CSV, satu baris per artikel | Selesai |
 | F10 | Ringkasan gabungan per klaster | Selesai, dari teks artikel anggota klaster yang berbahasa mayoritas |
 | F11 | Evaluasi ringkasan dengan ROUGE terhadap IndoSum | Selesai, lewat skrip terpisah, bukan di aplikasi |
@@ -33,7 +33,7 @@ uvicorn api.main:app
 
 Lalu buka `http://127.0.0.1:8000`. FastAPI menyajikan halaman web dari `web/dist`, dan dokumentasi API ada di `http://127.0.0.1:8000/docs`.
 
-Versi daring dijalankan di Cloud Run oleh Rio pada https://ai5101-kelompok3.srios000.my.id, dengan langkah deploy di [docs/DEPLOY.md](docs/DEPLOY.md). Versi daring berjalan tanpa LLM (`/api/health` mengembalikan `llm: false`), jadi hanya metode ekstraktif yang tersedia di sana. Mode LLM hanya ada saat Ollama berjalan di komputer yang sama.
+Versi daring dijalankan di Cloud Run oleh Rio pada https://ai5101-kelompok3.srios000.my.id, dengan langkah deploy di [docs/DEPLOY.md](docs/DEPLOY.md). Versi daring memakai Gemini lewat endpoint yang kompatibel dengan OpenAI, jadi metode ekstraktif dan LLM sama-sama tersedia di sana (/api/health mengembalikan llm: true).
 
 Catatan penting:
 
@@ -41,6 +41,7 @@ Catatan penting:
 - Permintaan pertama memuat model embedding `paraphrase-multilingual-MiniLM-L12-v2`. Bila model belum ada di komputer, ada unduhan sekitar 470 MB dari Hugging Face, dan sesudahnya permintaan berjalan sekitar 1 detik untuk 45 artikel. Pemanasan model berjalan otomatis di latar belakang saat server start (siap sekitar 8 detik bila model sudah ada di cache), jadi tidak perlu permintaan pemanasan manual.
 - LLM tidak wajib. Bila `LLM_BASE_URL` kosong, ringkasan memakai metode ekstraktif dan label klaster memakai kata kunci. Salin `.env.example` menjadi `.env` bila ingin mengisinya. Jangan pernah memasukkan `.env` ke repo.
 - Untuk mengaktifkan LLM lokal lewat Ollama, jalankan `ollama pull qwen3.5:4b`, lalu isi `.env` dengan `LLM_BASE_URL=http://localhost:11434/v1` dan `LLM_MODEL=qwen3.5:4b`. Pilih metode LLM pada halaman web atau kirim `summary_method` bernilai `llm`. Tiap panggilan dibatasi 60 detik, dan artikel yang gagal atau melanggar aturan panjang kembali ke ringkasan ekstraktif dengan `fell_back=true`. Nama klaster dari LLM menggantikan label kata kunci, dan kata kuncinya tetap tersimpan.
+- Server lain yang kompatibel dengan OpenAI juga bisa dipakai, misalnya Gemini. Isi LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai, LLM_MODEL=gemini-3.8-flash, LLM_API_KEY dengan API key Gemini, LLM_REASONING_EFFORT=low, dan LLM_EXTRA_TOKENS=2048. Gemini tidak bisa mematikan thinking, jadi token thinking ikut memakai jatah max_tokens dan perlu ditambah lewat LLM_EXTRA_TOKENS. Field seed ditolak oleh Gemini, jadi field itu dibuang otomatis lalu permintaan dikirim ulang. LLM_CONCURRENCY mengatur jumlah panggilan LLM yang berjalan bersamaan, dengan bawaan 1. Versi daring memakai 6.
 
 ### Untuk pengembangan
 
@@ -142,6 +143,10 @@ Diukur dengan python scripts/evaluate_rouge.py pada 100 artikel pertama dari fol
 
 Ringkasan ekstraktif kami masih di bawah lead pada semua n. Skor lead yang tinggi menunjukkan ringkasan referensi IndoSum banyak memakai isi kalimat awal artikel, sedangkan metode kami memilih kalimat dari frekuensi kata dan hanya memberi bonus kecil untuk kalimat pertama. Ringkasan kami juga lebih pendek karena batas 25% kata, misalnya 45 kata dibanding 67 kata pada n = 3, sehingga recall-nya lebih rendah. Mode LLM belum diukur di sini karena butuh server LLM, tetapi skripnya sudah menerima pilihan --methods llm. IndoSum tidak disimpan di repo, jadi berkasnya perlu diunduh dulu sebelum skrip dijalankan.
 
+### Gemini di Cloud Run
+
+Diukur pada versi daring dengan 45 artikel sintetis, ringkasan 2 kalimat, gemini-3.8-flash, dan LLM_CONCURRENCY=6. Satu run butuh 95 detik dari sisi klien dan 87 detik di server, jauh di bawah timeout Cloud Run 300 detik. Ke-45 ringkasan artikel dan ke-8 ringkasan gabungan klaster berasal dari LLM tanpa fallback, dan log Cloud Run tidak mencatat panggilan LLM yang gagal. Sebelum panggilan dibuat paralel, 5 artikel saja butuh sekitar 44 detik, sehingga 45 artikel diperkirakan mendekati batas 300 detik.
+
 ## Prompt engineering
 
 Seluruh kode `core/` dan data uji dibuat lewat prompt ke LLM, dan setiap prompt dicatat di [PROMPT_LOG.md](PROMPT_LOG.md) (22 entri). Pola kerjanya sama di tiap modul: prompt mentah dijalankan lebih dulu sebagai baseline, hasilnya diukur terhadap tes Giani dan SPEC, lalu prompt terstruktur ditulis dari temuan itu dan diukur dengan cara yang sama. Prompt panjang ada di folder `prompts/`, dan keluaran baseline disimpan di `prompts/*_output.txt`.
@@ -189,7 +194,7 @@ Daftar lengkap ada di [docs/DEMO.md](docs/DEMO.md). Yang paling penting:
 - Tidak ada cek otomatis bahwa ringkasan LLM hanya memuat fakta dari artikel, dan teks artikel masuk langsung ke prompt sehingga rentan prompt injection. Panjang jawaban tetap divalidasi dan jawaban yang melanggar kembali ke ringkasan ekstraktif, tetapi isinya tidak diperiksa (catatan review Giani pada PR #37).
 - Jalur LLM belum diuji manual oleh Giani (M17 dan M18) karena tidak ada Ollama di laptopnya. Pengukuran ada pada skrip `scripts/measure_llm.py` dan tes otomatis dengan server tiruan.
 - Aturan nama klaster hanya memeriksa panjang 2 sampai 4 kata, jadi mutu nama masih subjektif. Contohnya `Bintang Garuda` memakai nama tim, dan `Banjir Tirtamas` memakai nama kota fiktif.
-- Waktu proses penuh dengan LLM pada 45 artikel belum diukur. Perkiraan dari ukuran di atas sekitar 1 menit, jadi lakukan satu uji penuh sebelum demo.
+- Waktu proses penuh 45 artikel dengan LLM baru diukur pada Gemini (sekitar 95 detik), belum pada Ollama lokal. Ringkasan gabungan dari LLM untuk klaster besar bisa memadatkan banyak fakta ke dalam dua kalimat panjang, karena anggaran 25% kata dari gabungan teks klaster cukup besar.
 - Unduhan URL diuji otomatis dengan respons tiruan, dan secara manual oleh Giani pada empat situs (Kompas, BBC, CNN Indonesia, Detik). Artikel berbayar hanya diringkas dari bagian yang terbuka, karena paywall tidak dideteksi dan baris kredit (Penulis, Editor, Penyelaras Bahasa, Baca juga) dibuang saat ekstraksi.
 - Pada 45 artikel sintetis, satu klaster ("final, fitur, league") mencampur dua artikel olahraga dan satu artikel teknologi (issue #30 dari uji manual). Mengganti k ke 5 tidak membantu: purity turun dari 0,84 menjadi 0,76 pada data yang sama.
 
